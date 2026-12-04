@@ -1,0 +1,22 @@
+# Render Blueprint: one Docker web service serving the API and the built console.
+# Dashboard: New > Blueprint > pick this repository.
+services:
+  - type: web
+    name: rex-de
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      # Ed25519 signing seed. Render generates a random base64 256-bit value once,
+      # so the audit key stays the same across deploys and restarts.
+      - key: REX_AUDIT_KEY_SEED
+        generateValue: true
+      # Evaluations per client per minute (0 disables the limit).
+      - key: REX_RATE_LIMIT
+        value: "60"
+      # Use the X-Forwarded-For entry appended by Render's edge proxy as the client address.
+      - key: REX_PROXY_HOPS
+        value: "1"

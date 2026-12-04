@@ -23,7 +23,7 @@ export function TopBar({ sector, audit, onExport, technical, onTechnical, guide,
           <span className="brand-description">Medevac route checker · training only</span>
         </div>
         <div className="status-block">
-          <span className="local-mode" title="Everything runs on this machine; no internet needed"><i aria-hidden="true" /> OFFLINE</span>
+          <span className="local-mode" title="No maps, fonts, trackers or other external services; the whole check runs inside this app"><i aria-hidden="true" /> SELF-CONTAINED</span>
           {technical && <span className="header-sector">{sector?.name ?? "SECTOR UNAVAILABLE"}</span>}
           {technical && <span className="header-shapes">{sector ? `${sector.shapes_count} SHACL SHAPES` : "— SHAPES"}</span>}
           {technical && sector && (

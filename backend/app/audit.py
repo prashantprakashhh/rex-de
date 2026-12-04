@@ -60,6 +60,17 @@ class Signer:
                 data = path.read_bytes()
         return cls(Ed25519PrivateKey.from_private_bytes(data))
 
+    @classmethod
+    def from_seed(cls, text: str) -> "Signer":
+        """Load a key from a base64-encoded 32-byte Ed25519 seed (e.g. a hosting secret)."""
+        try:
+            seed = base64.b64decode(text.strip().replace("-", "+").replace("_", "/"), validate=True)
+        except ValueError as error:
+            raise ValueError("REX_AUDIT_KEY_SEED must be base64") from error
+        if len(seed) != 32:
+            raise ValueError(f"REX_AUDIT_KEY_SEED must decode to 32 bytes, got {len(seed)}")
+        return cls(Ed25519PrivateKey.from_private_bytes(seed))
+
     def sign(self, payload: AuditPayload) -> AuditReport:
         fields = payload.model_dump(mode="json", by_alias=True)
         canonical = rfc8785.dumps(fields)

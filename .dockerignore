@@ -1,7 +1,13 @@
+.git
 .venv
+.tooling
+.audit
 **/__pycache__
 **/.pytest_cache
-frontend
+**/node_modules
+**/dist
+**/*.tsbuildinfo
 backend/tests
 *.jsonld
 trusted-rex-key.json
+**/.DS_Store

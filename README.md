@@ -1,6 +1,6 @@
 # REX-DE / MedEvac Airspace Training Console
 
-An offline RDF/OWL and SHACL demo for **fictional, unarmed medevac training**. It uses a local Cartesian grid and a fixed catalog of fictional sites, flight profiles, and intermediate waypoints. Profile buffers are invented exercise values for privacy and noise separation, not measurements of real aircraft or sensors. The policy clauses are exercise rules, not laws or flight clearances. There is no GPS input, real airspace or basemap data, aircraft integration, or reconnaissance planning.
+An offline-capable RDF/OWL and SHACL demo for **fictional, unarmed medevac training**. It uses a local Cartesian grid and a fixed catalog of fictional sites, flight profiles, and intermediate waypoints. Profile buffers are invented exercise values for privacy and noise separation, not measurements of real aircraft or sensors. The policy clauses are exercise rules, not laws or flight clearances. There is no GPS input, real airspace or basemap data, aircraft integration, or reconnaissance planning.
 
 ## Run
 
@@ -17,6 +17,27 @@ docker compose up --no-build --pull never --wait
 ```
 
 To stage the built images on a different offline machine of the same architecture, copy this project and transfer the two images with `docker save -o rex-de-images.tar rex-de/backend:1.0.0 rex-de/frontend:1.0.0` and `docker load -i rex-de-images.tar`. A new installation generates its own signing key.
+
+## Deploy on Render
+
+The root `Dockerfile` builds a single image: the console is compiled with Node and served by the same FastAPI process as the API, on the port in `$PORT` (Render uses 10000). `render.yaml` is a Blueprint for it.
+
+1. Push this repository to GitHub.
+2. In the Render dashboard choose **New → Blueprint**, pick the repository, and apply. Render builds the image, checks `/api/health`, and gives you an `https://rex-de-….onrender.com` URL.
+3. Every push to the linked branch redeploys.
+
+Settings (environment variables):
+
+| Variable | Purpose |
+|---|---|
+| `REX_AUDIT_KEY_SEED` | Base64 32-byte Ed25519 seed. The Blueprint uses `generateValue: true`, so Render creates it once and the audit key survives deploys and restarts. Rotating it changes the public key. |
+| `REX_RATE_LIMIT` | `POST /api/evaluate` calls per client per minute (default 60; `0` disables). Exceeding it returns 429 with `Retry-After`. The window is in memory, per instance. |
+| `REX_PROXY_HOPS` | Number of trusted proxies in front of the app. The client is the entry that many places from the right of `X-Forwarded-For`, so client-supplied entries cannot dodge the limit. `0` (default) uses the TCP peer. |
+| `REX_STATIC_DIR` | Set by the image; serves the built console with the same CSP and security headers as the nginx setup. |
+
+On the free plan the service sleeps after about 15 minutes without traffic, and the first request afterwards takes up to a minute while it wakes; open the URL shortly before a demo. To test the hosted image locally: `docker build -t rex-de:render . && docker run --rm -p 10000:10000 -e PORT=10000 rex-de:render`, then open [localhost:10000](http://localhost:10000).
+
+The hosted app still makes no external calls: the map grid, fonts, validation and signing all run inside the container. Only the browser-to-server connection uses the internet.
 
 ## 60-second demo
 
@@ -36,7 +57,7 @@ The **demo guide** bar under the header walks through these steps and highlights
 - The engine evaluates the requested corridor and single-change alternatives in the same graph, using SHACL focus nodes to keep their results separate. It selects the passing profile with the largest buffer smaller than the proposed one, and independently the nearest passing pre-approved waypoint. Measurements, selection, and verdicts are deterministic for the same catalog and proposal.
 - The inline JSON-LD context needs no network. The server signs the RFC 8785 bytes of the report without `proof` using Ed25519; `proof.sha256` is the hash of those same bytes. The timestamp is UTC and varies by request. The policy hash covers the four Turtle inputs. This is a local audit format, not a standardized W3C Data Integrity proof or third-party attestation.
 - Each evaluation also returns per-zone `clearances` (distance, required, sensitive requirement, margin) read back from the evaluated graph and `stats` (graph triples, candidates). These are UI evidence only and are not part of the signed audit.
-- The private key persists in the `rex-de_audit-key` Docker volume across service restarts. Do not remove that volume unless you intend to rotate the key. Pin the public key from a trusted installation before verifying; the key included in the exported proof does not establish trust by itself.
+- The private key persists in the `rex-de_audit-key` Docker volume across service restarts (or comes from `REX_AUDIT_KEY_SEED` when set, as on Render). Do not remove that volume unless you intend to rotate the key. Pin the public key from a trusted installation before verifying; the key included in the exported proof does not establish trust by itself.
 
 ## Verify and develop
 

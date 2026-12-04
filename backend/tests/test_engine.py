@@ -215,3 +215,49 @@ def test_http_knowledge_graph_summary_and_turtle_export(client: TestClient) -> N
 def test_http_rejects_non_catalog_or_untyped_inputs(client: TestClient, changes: dict[str, object]) -> None:
     proposal = {"waypoint_id": "open", "profile_id": "utility", "sensitive_sites": False, "extra_buffer": False}
     assert client.post("/api/evaluate", json={**proposal, **changes}).status_code == 422
+
+
+def test_http_rate_limit_uses_trusted_proxy_hop(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    monkeypatch.setenv("REX_AUDIT_KEY", str(tmp_path / "signing.key"))
+    monkeypatch.setenv("REX_RATE_LIMIT", "2")
+    monkeypatch.setenv("REX_PROXY_HOPS", "1")
+    proposal = {"waypoint_id": "open", "profile_id": "utility", "sensitive_sites": False, "extra_buffer": False}
+    with TestClient(app) as session:
+        def post(chain: str) -> int:
+            return session.post("/api/evaluate", json=proposal, headers={"X-Forwarded-For": chain}).status_code
+        # A client-supplied left-most entry must not create a fresh bucket.
+        assert [post("1.1.1.1, 10.0.0.1"), post("2.2.2.2, 10.0.0.1")] == [200, 200]
+        blocked = session.post("/api/evaluate", json=proposal, headers={"X-Forwarded-For": "3.3.3.3, 10.0.0.1"})
+        assert blocked.status_code == 429
+        assert int(blocked.headers["retry-after"]) >= 1
+        assert post("10.0.0.2") == 200
+
+
+def test_signer_from_seed_is_stable_and_validated() -> None:
+    seed = "B0jrphAPOY7pg92AN0c9MN4yecczLMdwnx4OkA1KFUk="
+    assert Signer.from_seed(seed).public == Signer.from_seed(seed + "\n").public
+    with pytest.raises(ValueError, match="32 bytes"):
+        Signer.from_seed("c2hvcnQ=")
+
+
+def test_http_serves_console_with_security_headers(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    static = tmp_path / "static"
+    (static / "assets").mkdir(parents=True)
+    (static / "index.html").write_text("<!doctype html><title>console</title>", encoding="utf-8")
+    (static / "assets" / "app.js").write_text("console.log(1)", encoding="utf-8")
+    (tmp_path / "secret.txt").write_text("nope", encoding="utf-8")
+    monkeypatch.setenv("REX_AUDIT_KEY", str(tmp_path / "signing.key"))
+    monkeypatch.setenv("REX_STATIC_DIR", str(static))
+    with TestClient(app) as session:
+        home = session.get("/")
+        assert home.status_code == 200 and "console" in home.text
+        assert "frame-ancestors 'none'" in home.headers["content-security-policy"]
+        assert session.get("/assets/app.js").headers["cache-control"].endswith("immutable")
+        assert session.get("/some/view").text == home.text
+        assert session.get("/assets/missing.js").status_code == 404
+        assert session.get("/api/missing").status_code == 404
+        assert session.get("/%2e%2e/secret.txt").status_code == 404
+        assert session.get("/api/health").headers["x-content-type-options"] == "nosniff"
+        too_big = session.post("/api/evaluate", content=b"{" + b" " * 40_000 + b"}",
+                               headers={"content-type": "application/json"})
+        assert too_big.status_code == 413

@@ -8,7 +8,7 @@
     rdfs:comment "Vocabulary for fictional, unarmed medevac training corridors on a synthetic Cartesian grid."@en ;
     owl:versionInfo "1.1.0" .
 
-# --- Annotation properties ---------------------------------------------------
+#Annotation properties
 
 rex:zoneKind a owl:AnnotationProperty ;
     rdfs:label "zone kind code"@en ;
@@ -17,7 +17,7 @@ rex:policyClause a owl:AnnotationProperty ;
     rdfs:label "policy clause"@en ;
     rdfs:comment "Links an executable SHACL shape to the exercise policy clause it enforces."@en .
 
-# --- Classes -----------------------------------------------------------------
+#Classes
 
 rex:TrainingSector a owl:Class ;
     rdfs:label "Training sector"@en ;
@@ -54,7 +54,7 @@ rex:PolicyClause a owl:Class ;
     rdfs:label "Policy clause"@en ;
     rdfs:comment "An exercise rule; not a law or a flight clearance."@en .
 
-# --- Object properties -------------------------------------------------------
+#Object properties
 
 rex:defaultLaunch a owl:ObjectProperty ; rdfs:domain rex:TrainingSector ; rdfs:range rex:TrainingWaypoint ;
     rdfs:label "default launch"@en .
@@ -75,7 +75,7 @@ rex:via a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:T
 rex:destination a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:TrainingWaypoint ;
     rdfs:label "destination"@en .
 
-# --- Datatype properties -----------------------------------------------------
+#Datatype properties
 
 rex:gridX a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "grid X"@en .
 rex:gridY a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "grid Y"@en .
