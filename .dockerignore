@@ -1,0 +1,7 @@
+.venv
+**/__pycache__
+**/.pytest_cache
+frontend
+backend/tests
+*.jsonld
+trusted-rex-key.json

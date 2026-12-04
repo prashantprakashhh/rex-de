@@ -1,0 +1,58 @@
+@prefix rex: <https://rex-de.invalid/ontology#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+# Structural integrity of the exercise catalog. The engine refuses to start
+# when the catalog graph does not conform, so policy shapes always evaluate
+# well-formed data.
+
+rex:LabelledShape a sh:NodeShape ;
+    rdfs:label "Every catalog record has one label" ;
+    sh:targetClass rex:TrainingSector, rex:ProtectedZone, rex:TrainingWaypoint,
+        rex:FlightProfile, rex:PolicyClause, rex:ScenarioPreset ;
+    sh:property [ sh:path rdfs:label ; sh:minCount 1 ; sh:maxCount 1 ; sh:nodeKind sh:Literal ] .
+
+rex:GridPointShape a sh:NodeShape ;
+    rdfs:label "Grid points lie on the 1000 × 1000 synthetic grid" ;
+    sh:targetClass rex:ProtectedZone, rex:TrainingWaypoint ;
+    sh:property [ sh:path rex:gridX ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1000 ] ,
+                [ sh:path rex:gridY ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ;
+                  sh:minInclusive 0 ; sh:maxInclusive 1000 ] .
+
+rex:ProtectedZoneRecordShape a sh:NodeShape ;
+    rdfs:label "Protected zones have a radius and at least one policy clause" ;
+    sh:targetClass rex:ProtectedZone ;
+    sh:property [ sh:path rex:radius ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minExclusive 0 ] ,
+                [ sh:path rex:sensitiveMargin ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minExclusive 0 ] ,
+                [ sh:path rex:protectedBy ; sh:minCount 1 ; sh:class rex:PolicyClause ] .
+
+rex:WaypointRecordShape a sh:NodeShape ;
+    rdfs:label "Waypoint approval flags are single booleans" ;
+    sh:targetClass rex:TrainingWaypoint ;
+    sh:property [ sh:path rex:approvedAlternative ; sh:maxCount 1 ; sh:datatype xsd:boolean ] .
+
+rex:FlightProfileRecordShape a sh:NodeShape ;
+    rdfs:label "Profiles have one altitude band and a non-negative buffer" ;
+    sh:targetClass rex:FlightProfile ;
+    sh:property [ sh:path rex:altitudeBand ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+                [ sh:path rex:profileBuffer ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .
+
+rex:TrainingSectorRecordShape a sh:NodeShape ;
+    rdfs:label "The sector has fixed endpoints and an extra margin" ;
+    sh:targetClass rex:TrainingSector ;
+    sh:property [ sh:path rex:defaultLaunch ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rex:TrainingWaypoint ] ,
+                [ sh:path rex:defaultDestination ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rex:TrainingWaypoint ] ,
+                [ sh:path rex:extraMargin ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ; sh:minInclusive 0 ] .
+
+rex:ScenarioPresetRecordShape a sh:NodeShape ;
+    rdfs:label "Scenario presets are complete proposals with an expected verdict" ;
+    sh:targetClass rex:ScenarioPreset ;
+    sh:property [ sh:path rex:via ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rex:TrainingWaypoint ] ,
+                [ sh:path rex:usesProfile ; sh:minCount 1 ; sh:maxCount 1 ; sh:class rex:FlightProfile ] ,
+                [ sh:path rex:sensitiveSites ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path rex:extraBuffer ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:boolean ] ,
+                [ sh:path rex:presetOrder ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:integer ] ,
+                [ sh:path rdfs:comment ; sh:minCount 1 ; sh:maxCount 1 ; sh:datatype xsd:string ] ,
+                [ sh:path rex:expectedVerdict ; sh:minCount 1 ; sh:maxCount 1 ; sh:in ( "VETO" "CLEARED" ) ] .

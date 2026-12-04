@@ -1,0 +1,13 @@
+.venv/
+.tooling/
+.audit/
+__pycache__/
+.pytest_cache/
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Local audit artifacts
+*.jsonld
+trusted-rex-key.json
+.DS_Store

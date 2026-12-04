@@ -1,0 +1,83 @@
+@prefix rex: <https://rex-de.invalid/ontology#> .
+@prefix zone: <https://rex-de.invalid/zone/> .
+@prefix wp: <https://rex-de.invalid/waypoint/> .
+@prefix profile: <https://rex-de.invalid/profile/> .
+@prefix rule: <https://rex-de.invalid/policy/> .
+@prefix scenario: <https://rex-de.invalid/scenario/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+rule:CP-01 a rex:PolicyClause ;
+    rdfs:label "CP-01 / Protected training corridors" ;
+    rdfs:comment "The corridor centreline must stay strictly farther from every protected zone than its radius plus the applied buffer." .
+rule:CP-02 a rex:PolicyClause ;
+    rdfs:label "CP-02 / Sensitive-site separation" ;
+    rdfs:comment "When enabled, sensitive sites additionally require their site-specific margin." .
+
+rex:sector a rex:TrainingSector ; rdfs:label "NORD-07 / SYNTHETIC GRID" ;
+    rex:defaultLaunch wp:base ; rex:defaultDestination wp:clinic ; rex:extraMargin 25 .
+
+zone:hospital a rex:HospitalZone ; rdfs:label "North Ward Hospital" ;
+    rex:gridX 500 ; rex:gridY 615 ; rex:radius 30 ; rex:protectedBy rule:CP-01 .
+zone:school a rex:SchoolZone ; rdfs:label "Northbank School" ;
+    rex:gridX 360 ; rex:gridY 865 ; rex:radius 62 ; rex:protectedBy rule:CP-01 .
+zone:power a rex:InfrastructureZone ; rdfs:label "Grid Relay P-7" ;
+    rex:gridX 575 ; rex:gridY 340 ; rex:radius 35 ; rex:sensitiveMargin 65 ;
+    rex:protectedBy rule:CP-01, rule:CP-02 .
+zone:exercise a rex:PracticeExclusionZone ; rdfs:label "Reserved Exercise Box" ;
+    rex:gridX 755 ; rex:gridY 855 ; rex:radius 70 ; rex:protectedBy rule:CP-01 .
+zone:wetland a rex:CommunityZone ; rdfs:label "Reed Basin Habitat" ;
+    rex:gridX 250 ; rex:gridY 185 ; rex:radius 55 ; rex:protectedBy rule:CP-01 .
+zone:shelter a rex:CommunityZone ; rdfs:label "Assembly Shelter Delta" ;
+    rex:gridX 780 ; rex:gridY 265 ; rex:radius 35 ; rex:protectedBy rule:CP-01 .
+zone:library a rex:CommunityZone ; rdfs:label "West Archive" ;
+    rex:gridX 180 ; rex:gridY 805 ; rex:radius 32 ; rex:protectedBy rule:CP-01 .
+zone:water a rex:InfrastructureZone ; rdfs:label "Water Intake W-2" ;
+    rex:gridX 480 ; rex:gridY 910 ; rex:radius 30 ; rex:sensitiveMargin 65 ;
+    rex:protectedBy rule:CP-01, rule:CP-02 .
+zone:academy a rex:SchoolZone ; rdfs:label "East Training Academy" ;
+    rex:gridX 920 ; rex:gridY 870 ; rex:radius 36 ; rex:protectedBy rule:CP-01 .
+zone:market a rex:CommunityZone ; rdfs:label "South Market" ;
+    rex:gridX 425 ; rex:gridY 130 ; rex:radius 28 ; rex:protectedBy rule:CP-01 .
+zone:reserve a rex:PracticeExclusionZone ; rdfs:label "South Practice Reserve" ;
+    rex:gridX 635 ; rex:gridY 120 ; rex:radius 45 ; rex:protectedBy rule:CP-01 .
+zone:care a rex:HospitalZone ; rdfs:label "East Care Center" ;
+    rex:gridX 895 ; rex:gridY 150 ; rex:radius 38 ; rex:protectedBy rule:CP-01 .
+
+wp:base a rex:TrainingWaypoint ; rdfs:label "Launch" ; rex:gridX 80 ; rex:gridY 500 .
+wp:clinic a rex:TrainingWaypoint ; rdfs:label "Arrival" ; rex:gridX 920 ; rex:gridY 500 .
+wp:ward a rex:TrainingWaypoint ; rdfs:label "W-01 / Ward bypass" ; rex:gridX 500 ; rex:gridY 665 .
+wp:grid a rex:TrainingWaypoint ; rdfs:label "W-02 / Grid bypass" ; rex:gridX 500 ; rex:gridY 395 .
+wp:open a rex:TrainingWaypoint ; rdfs:label "W-03 / Central lane" ;
+    rex:gridX 500 ; rex:gridY 500 ; rex:approvedAlternative true .
+wp:north a rex:TrainingWaypoint ; rdfs:label "W-04 / North lane" ;
+    rex:gridX 500 ; rex:gridY 740 ; rex:approvedAlternative true .
+wp:south a rex:TrainingWaypoint ; rdfs:label "W-05 / South lane" ;
+    rex:gridX 500 ; rex:gridY 470 ; rex:approvedAlternative true .
+wp:upper a rex:TrainingWaypoint ; rdfs:label "W-06 / Upper central" ;
+    rex:gridX 500 ; rex:gridY 540 ; rex:approvedAlternative true .
+wp:west a rex:TrainingWaypoint ; rdfs:label "W-07 / West connector" ;
+    rex:gridX 380 ; rex:gridY 520 ; rex:approvedAlternative true .
+wp:east a rex:TrainingWaypoint ; rdfs:label "W-08 / East connector" ;
+    rex:gridX 620 ; rex:gridY 470 ; rex:approvedAlternative true .
+
+profile:utility a rex:FlightProfile ; rdfs:label "Utility lift / U-60" ;
+    rex:altitudeBand "Training band D" ; rex:profileBuffer 55 .
+profile:transit a rex:FlightProfile ; rdfs:label "Transit lift / T-45" ;
+    rex:altitudeBand "Training band C" ; rex:profileBuffer 38 .
+profile:quiet a rex:FlightProfile ; rdfs:label "Quiet carrier / Q-35" ;
+    rex:altitudeBand "Training band B" ; rex:profileBuffer 24 .
+profile:compact a rex:FlightProfile ; rdfs:label "Compact carrier / C-25" ;
+    rex:altitudeBand "Training band A" ; rex:profileBuffer 12 .
+
+scenario:ward a rex:ScenarioPreset ; rdfs:label "Hospital approach" ; rex:presetOrder 1 ;
+    rdfs:comment "The low-level route bends past North Ward Hospital and comes too close to it." ;
+    rex:via wp:ward ; rex:usesProfile profile:utility ;
+    rex:sensitiveSites false ; rex:extraBuffer false ; rex:expectedVerdict "VETO" .
+scenario:grid a rex:ScenarioPreset ; rdfs:label "Sensitive infrastructure" ; rex:presetOrder 2 ;
+    rdfs:comment "The route is far enough for normal zones, but a power relay needs extra separation as a sensitive site." ;
+    rex:via wp:grid ; rex:usesProfile profile:compact ;
+    rex:sensitiveSites true ; rex:extraBuffer false ; rex:expectedVerdict "VETO" .
+scenario:open a rex:ScenarioPreset ; rdfs:label "Central training lane" ; rex:presetOrder 3 ;
+    rdfs:comment "The route uses the open central lane and keeps a safe distance from every protected zone." ;
+    rex:via wp:open ; rex:usesProfile profile:utility ;
+    rex:sensitiveSites false ; rex:extraBuffer false ; rex:expectedVerdict "CLEARED" .

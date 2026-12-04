@@ -1,0 +1,107 @@
+@prefix rex: <https://rex-de.invalid/ontology#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+
+<https://rex-de.invalid/ontology> a owl:Ontology ;
+    rdfs:label "REX-DE MedEvac training airspace"@en ;
+    rdfs:comment "Vocabulary for fictional, unarmed medevac training corridors on a synthetic Cartesian grid."@en ;
+    owl:versionInfo "1.1.0" .
+
+# --- Annotation properties ---------------------------------------------------
+
+rex:zoneKind a owl:AnnotationProperty ;
+    rdfs:label "zone kind code"@en ;
+    rdfs:comment "Stable short code used by the console to symbolise instances of a protected-zone class."@en .
+rex:policyClause a owl:AnnotationProperty ;
+    rdfs:label "policy clause"@en ;
+    rdfs:comment "Links an executable SHACL shape to the exercise policy clause it enforces."@en .
+
+# --- Classes -----------------------------------------------------------------
+
+rex:TrainingSector a owl:Class ;
+    rdfs:label "Training sector"@en ;
+    rdfs:comment "A synthetic grid with fixed launch and arrival points."@en .
+rex:ProtectedZone a owl:Class ;
+    rdfs:label "Protected zone"@en ;
+    rdfs:comment "A circular area that training corridors must keep clear of."@en .
+rex:HospitalZone a owl:Class ; rdfs:subClassOf rex:ProtectedZone ;
+    rdfs:label "Hospital zone"@en ; rex:zoneKind "hospital" .
+rex:SchoolZone a owl:Class ; rdfs:subClassOf rex:ProtectedZone ;
+    rdfs:label "School zone"@en ; rex:zoneKind "school" .
+rex:InfrastructureZone a owl:Class ; rdfs:subClassOf rex:ProtectedZone ;
+    rdfs:label "Infrastructure zone"@en ; rex:zoneKind "infrastructure" .
+rex:PracticeExclusionZone a owl:Class ; rdfs:subClassOf rex:ProtectedZone ;
+    rdfs:label "Practice exclusion zone"@en ; rex:zoneKind "exclusion" .
+rex:CommunityZone a owl:Class ; rdfs:subClassOf rex:ProtectedZone ;
+    rdfs:label "Community zone"@en ; rex:zoneKind "community" .
+rex:TrainingWaypoint a owl:Class ;
+    rdfs:label "Training waypoint"@en ;
+    rdfs:comment "A catalog point on the synthetic grid."@en .
+rex:FlightProfile a owl:Class ;
+    rdfs:label "Flight profile"@en ;
+    rdfs:comment "A fictional aircraft profile with an invented corridor buffer."@en .
+rex:FlightProposal a owl:Class ;
+    rdfs:label "Flight proposal"@en ;
+    rdfs:comment "A launch → via → destination corridor flown with one profile under a set of guardrails."@en .
+rex:ScenarioPreset a owl:Class ; rdfs:subClassOf rex:FlightProposal ;
+    rdfs:label "Scenario preset"@en ;
+    rdfs:comment "A named, catalogued proposal with its expected verdict."@en .
+rex:ZoneClearance a owl:Class ;
+    rdfs:label "Zone clearance"@en ;
+    rdfs:comment "Measured evidence relating one proposal to one protected zone; the SHACL focus node."@en .
+rex:PolicyClause a owl:Class ;
+    rdfs:label "Policy clause"@en ;
+    rdfs:comment "An exercise rule; not a law or a flight clearance."@en .
+
+# --- Object properties -------------------------------------------------------
+
+rex:defaultLaunch a owl:ObjectProperty ; rdfs:domain rex:TrainingSector ; rdfs:range rex:TrainingWaypoint ;
+    rdfs:label "default launch"@en .
+rex:defaultDestination a owl:ObjectProperty ; rdfs:domain rex:TrainingSector ; rdfs:range rex:TrainingWaypoint ;
+    rdfs:label "default destination"@en .
+rex:hasClearance a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:ZoneClearance ;
+    rdfs:label "has clearance"@en .
+rex:checksZone a owl:ObjectProperty ; rdfs:domain rex:ZoneClearance ; rdfs:range rex:ProtectedZone ;
+    rdfs:label "checks zone"@en .
+rex:protectedBy a owl:ObjectProperty ; rdfs:domain rex:ProtectedZone ; rdfs:range rex:PolicyClause ;
+    rdfs:label "protected by"@en .
+rex:usesProfile a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:FlightProfile ;
+    rdfs:label "uses profile"@en .
+rex:launch a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:TrainingWaypoint ;
+    rdfs:label "launch"@en .
+rex:via a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:TrainingWaypoint ;
+    rdfs:label "via"@en .
+rex:destination a owl:ObjectProperty ; rdfs:domain rex:FlightProposal ; rdfs:range rex:TrainingWaypoint ;
+    rdfs:label "destination"@en .
+
+# --- Datatype properties -----------------------------------------------------
+
+rex:gridX a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "grid X"@en .
+rex:gridY a owl:DatatypeProperty ; rdfs:range xsd:integer ; rdfs:label "grid Y"@en .
+rex:radius a owl:DatatypeProperty ; rdfs:domain rex:ProtectedZone ; rdfs:range xsd:integer ;
+    rdfs:label "radius"@en .
+rex:profileBuffer a owl:DatatypeProperty ; rdfs:domain rex:FlightProfile ; rdfs:range xsd:integer ;
+    rdfs:label "profile buffer"@en .
+rex:altitudeBand a owl:DatatypeProperty ; rdfs:domain rex:FlightProfile ; rdfs:range xsd:string ;
+    rdfs:label "altitude band"@en .
+rex:approvedAlternative a owl:DatatypeProperty ; rdfs:domain rex:TrainingWaypoint ; rdfs:range xsd:boolean ;
+    rdfs:label "approved alternative"@en .
+rex:distance a owl:DatatypeProperty ; rdfs:domain rex:ZoneClearance ; rdfs:range xsd:decimal ;
+    rdfs:label "distance"@en ; rdfs:comment "Minimum corridor-to-zone-centre distance in grid metres."@en .
+rex:requiredClearance a owl:DatatypeProperty ; rdfs:domain rex:ZoneClearance ; rdfs:range xsd:decimal ;
+    rdfs:label "required clearance"@en ; rdfs:comment "Zone radius plus applied corridor buffer."@en .
+rex:sensitiveRequiredClearance a owl:DatatypeProperty ; rdfs:domain rex:ZoneClearance ; rdfs:range xsd:decimal ;
+    rdfs:label "sensitive required clearance"@en ; rdfs:comment "Required clearance plus the zone's sensitive margin."@en .
+rex:sensitiveMargin a owl:DatatypeProperty ; rdfs:domain rex:ProtectedZone ; rdfs:range xsd:integer ;
+    rdfs:label "sensitive margin"@en .
+rex:sensitiveSites a owl:DatatypeProperty ; rdfs:domain rex:FlightProposal ; rdfs:range xsd:boolean ;
+    rdfs:label "sensitive-site separation"@en .
+rex:extraBuffer a owl:DatatypeProperty ; rdfs:domain rex:FlightProposal ; rdfs:range xsd:boolean ;
+    rdfs:label "extra buffer"@en .
+rex:extraMargin a owl:DatatypeProperty ; rdfs:domain rex:TrainingSector ; rdfs:range xsd:integer ;
+    rdfs:label "extra margin"@en .
+rex:expectedVerdict a owl:DatatypeProperty ; rdfs:domain rex:ScenarioPreset ; rdfs:range xsd:string ;
+    rdfs:label "expected verdict"@en .
+rex:presetOrder a owl:DatatypeProperty ; rdfs:domain rex:ScenarioPreset ; rdfs:range xsd:integer ;
+    rdfs:label "preset order"@en .

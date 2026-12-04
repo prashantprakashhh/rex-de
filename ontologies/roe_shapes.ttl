@@ -1,0 +1,22 @@
+@prefix rex: <https://rex-de.invalid/ontology#> .
+@prefix rule: <https://rex-de.invalid/policy/> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+rex:ProtectedZoneShape a sh:PropertyShape ;
+    rdfs:label "Protected-zone clearance" ;
+    sh:targetClass rex:ZoneClearance ;
+    sh:path rex:requiredClearance ;
+    sh:lessThan rex:distance ;
+    sh:severity sh:Violation ;
+    rex:policyClause rule:CP-01 ;
+    sh:message "CP-01: Flight corridor touches or intersects a protected training buffer."@en .
+
+rex:SensitiveSiteShape a sh:PropertyShape ;
+    rdfs:label "Sensitive-site separation" ;
+    sh:targetClass rex:ZoneClearance ;
+    sh:path rex:sensitiveRequiredClearance ;
+    sh:lessThan rex:distance ;
+    sh:severity sh:Violation ;
+    rex:policyClause rule:CP-02 ;
+    sh:message "CP-02: Additional separation for sensitive training sites is not met."@en .
