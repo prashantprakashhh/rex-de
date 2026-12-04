@@ -19,7 +19,7 @@ function highlight(source: string): ReactNode[] {
   });
 }
 
-export function SparqlView({ knowledge }: { knowledge: KnowledgeGraph }) {
+export function SparqlView({ knowledge, technical }: { knowledge: KnowledgeGraph; technical: boolean }) {
   const [selected, setSelected] = useState(knowledge.queries[0]?.id ?? "");
   const [copied, setCopied] = useState(false);
   const query = knowledge.queries.find((item) => item.id === selected) ?? knowledge.queries[0];
@@ -35,7 +35,7 @@ export function SparqlView({ knowledge }: { knowledge: KnowledgeGraph }) {
   return (
     <div className="sparql-view">
       <nav className="query-list" aria-label="Curated SPARQL queries">
-        <p className="section-title">Curated queries <span>{knowledge.queries.length}</span></p>
+        <p className="section-title">{technical ? "Curated queries" : "Questions"} <span>{knowledge.queries.length}</span></p>
         {knowledge.queries.map((item, index) => (
           <button key={item.id} type="button" className="query-item" aria-pressed={item.id === query.id}
             onClick={() => setSelected(item.id)}>
@@ -45,8 +45,9 @@ export function SparqlView({ knowledge }: { knowledge: KnowledgeGraph }) {
           </button>
         ))}
         <p className="muted-copy">
-          Queries run once at startup against the immutable catalog and policy shapes graph. They are read-only and
-          never contact remote endpoints.
+          {technical
+            ? "Queries run once at startup against the immutable catalog and policy shapes graph. They are read-only and never contact remote endpoints."
+            : "SPARQL is the query language for knowledge graphs, like SQL for databases. Pick a question to see its answer and the query behind it."}
         </p>
       </nav>
       <section className="query-detail" aria-labelledby="query-title">
@@ -55,13 +56,13 @@ export function SparqlView({ knowledge }: { knowledge: KnowledgeGraph }) {
             <h3 id="query-title">{query.title}</h3>
             <p className="muted-copy">{query.description}</p>
           </div>
-          <button className="control" type="button" onClick={copy}>{copied ? "COPIED" : "COPY SPARQL"}</button>
+          <button className="control" type="button" onClick={copy}>{copied ? "Copied" : "Copy query"}</button>
         </header>
-        <pre className="sparql-code"><code>{highlight(query.sparql)}</code></pre>
-        <p className="section-title">Results <span>{query.rows.length} rows</span></p>
+        {technical && <pre className="sparql-code"><code>{highlight(query.sparql)}</code></pre>}
+        <p className="section-title">{technical ? "Results" : "Answer"} <span>{query.rows.length} rows</span></p>
         <div className="table-scroll">
           <table className="data-table">
-            <thead><tr>{query.columns.map((column) => <th scope="col" key={column}>?{column}</th>)}</tr></thead>
+            <thead><tr>{query.columns.map((column) => <th scope="col" key={column}>{technical ? `?${column}` : column}</th>)}</tr></thead>
             <tbody>
               {query.rows.map((row, rowIndex) => (
                 <tr key={rowIndex}>
@@ -75,6 +76,12 @@ export function SparqlView({ knowledge }: { knowledge: KnowledgeGraph }) {
             </tbody>
           </table>
         </div>
+        {!technical && (
+          <details className="query-source">
+            <summary>Show the SPARQL query</summary>
+            <pre className="sparql-code"><code>{highlight(query.sparql)}</code></pre>
+          </details>
+        )}
       </section>
     </div>
   );

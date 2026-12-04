@@ -32,6 +32,7 @@ type Props = {
   focusZone: string | null;
   onFocusZone: (id: string | null) => void;
   onWaypoint: (id: string) => void;
+  technical: boolean;
 };
 
 function FitGrid() {
@@ -87,10 +88,10 @@ function EditableWaypoint({ waypoint, available, onWaypoint }: {
 function Legend() {
   return (
     <div className="map-legend" aria-hidden="true">
-      <span><i className="legend-line legend-clear" /> Cleared</span>
-      <span><i className="legend-line legend-veto" /> Veto</span>
-      <span><i className="legend-line legend-shift" /> Waypoint shift</span>
-      <span><i className="legend-ring" /> CP-02 margin</span>
+      <span><i className="legend-line legend-clear" /> Safe route</span>
+      <span><i className="legend-line legend-veto" /> Blocked route</span>
+      <span><i className="legend-line legend-shift" /> Suggested waypoint</span>
+      <span><i className="legend-ring" /> Sensitive-site margin</span>
       {(Object.keys(ZONE_SYMBOLS) as ZoneKind[]).map((kind) => (
         <span key={kind}><i className={`legend-glyph zone-${kind}`}>{ZONE_SYMBOLS[kind].glyph}</i>{ZONE_SYMBOLS[kind].label}</span>
       ))}
@@ -98,7 +99,7 @@ function Legend() {
   );
 }
 
-export function TacticalMap({ sector, proposal, evaluation, focusZone, onFocusZone, onWaypoint }: Props) {
+export function TacticalMap({ sector, proposal, evaluation, focusZone, onFocusZone, onWaypoint, technical }: Props) {
   const waypoint = sector.waypoints.find((item) => item.id === proposal.waypoint_id);
   const profile = sector.profiles.find((item) => item.id === proposal.profile_id);
   if (!waypoint || !profile) throw new Error("Proposal references an unavailable training selection.");
@@ -160,7 +161,7 @@ export function TacticalMap({ sector, proposal, evaluation, focusZone, onFocusZo
               <CircleMarker center={xy(safe.point)} radius={8} pathOptions={{
                 color: "#16A34A", fillColor: "#0A0B0D", fillOpacity: 1, weight: 2,
               }} eventHandlers={{ click: () => onWaypoint(safe.waypoint_id) }}>
-                <Tooltip direction="right">Compliant waypoint / {safe.shift} grid m · click to apply</Tooltip>
+                <Tooltip direction="right">Suggested safe waypoint · {safe.shift} m away · click to use it</Tooltip>
               </CircleMarker>
             </>
           )}
@@ -170,8 +171,8 @@ export function TacticalMap({ sector, proposal, evaluation, focusZone, onFocusZo
               <Marker key={`${zone.id}-${state}`} position={xy(zone)} icon={zoneIcons[zone.kind][state]} keyboard={false}
                 eventHandlers={{ mouseover: () => onFocusZone(zone.id), mouseout: () => onFocusZone(null) }}>
                 <Tooltip direction="top" permanent={focusZone === zone.id}>
-                  <strong>{zone.label}</strong><br />{ZONE_SYMBOLS[zone.kind].label} · r {zone.radius}
-                  {zone.sensitive_margin !== null && ` · +${zone.sensitive_margin} sensitive`}<br />
+                  <strong>{zone.label}</strong><br />{ZONE_SYMBOLS[zone.kind].label} · radius {zone.radius} m
+                  {zone.sensitive_margin !== null && ` · sensitive +${zone.sensitive_margin} m`}<br />
                   {zone.policies.map((policy) => policy.split(" / ")[0]).join(" · ")}
                 </Tooltip>
               </Marker>
@@ -191,25 +192,28 @@ export function TacticalMap({ sector, proposal, evaluation, focusZone, onFocusZo
                 color: item.approved_alternative ? "#D4AF37" : "#9CA3AF", weight: 1, fillColor: "#0A0B0D", fillOpacity: 1,
               }}
               eventHandlers={{ click: () => onWaypoint(item.id) }}>
-              <Tooltip direction="top">{item.label}{item.approved_alternative ? " · approved" : ""} · click to select</Tooltip>
+              <Tooltip direction="top">{item.label}{item.approved_alternative ? " · pre-approved" : ""} · click to route via here</Tooltip>
             </CircleMarker>
           ))}
           <EditableWaypoint waypoint={waypoint} available={sector.waypoints} onWaypoint={onWaypoint} />
         </MapContainer>
         <Legend />
+        <div className={`map-verdict ${verdict === undefined ? "is-pending" : verdict ? "is-clear" : "is-veto"}`} aria-hidden="true">
+          {verdict === undefined ? "Checking…" : verdict ? "✓ Route cleared" : `✕ Route blocked · ${rejectedZones.size} zone${rejectedZones.size === 1 ? "" : "s"} too close`}
+        </div>
         <div className="map-reference"><span aria-hidden="true">↑</span> +Y <span className="map-reference-rule" /> +X →</div>
       </div>
       <div className="map-footer">
         <span><b>ROUTE</b> Launch → {waypoint.label.split(" / ")[0]} → Arrival</span>
-        <span><b>APPLIED BUFFER</b> {buffer} grid m</span>
+        <span><b>SAFETY BUFFER</b> {buffer} m</span>
         {closest && closestZone && (
           <span className={closest.margin <= 0 ? "footer-veto" : undefined}>
-            <b>CLOSEST</b> {closestZone.label} {closest.margin > 0 ? "+" : ""}{closest.margin.toFixed(1)} m
+            <b>CLOSEST ZONE</b> {closestZone.label} ({closest.margin > 0 ? "+" : ""}{closest.margin.toFixed(1)} m)
           </span>
         )}
-        <span><b>GRID</b> 100 grid m / division</span>
+        {technical && <span><b>GRID</b> 100 grid m / division</span>}
       </div>
-      <p className="footer-note">EXERCISE ONLY — NOT FOR NAVIGATION OR FLIGHT AUTHORIZATION.</p>
+      <p className="footer-note">Hover a zone to highlight it everywhere. Click a dot to route via it. Exercise only, not for navigation.</p>
     </div>
   );
 }

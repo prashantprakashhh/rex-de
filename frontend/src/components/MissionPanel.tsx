@@ -1,92 +1,114 @@
 import type { Proposal, Sector } from "../types";
 
-type Props = { sector: Sector; proposal: Proposal; onChange: (proposal: Proposal) => void };
+type Props = {
+  sector: Sector;
+  proposal: Proposal;
+  onChange: (proposal: Proposal) => void;
+  onPreset: (proposal: Proposal) => void;
+  technical: boolean;
+};
 
-export function MissionPanel({ sector, proposal, onChange }: Props) {
+export function MissionPanel({ sector, proposal, onChange, onPreset, technical }: Props) {
   const waypoint = sector.waypoints.find((item) => item.id === proposal.waypoint_id);
   const profile = sector.profiles.find((item) => item.id === proposal.profile_id);
   const maxBuffer = Math.max(...sector.profiles.map((item) => item.buffer), 1);
   const extra = proposal.extra_buffer ? sector.extra_margin : 0;
-  const matchingPreset = (candidate: Proposal) =>
+  const same = (candidate: Proposal) =>
     candidate.waypoint_id === proposal.waypoint_id &&
     candidate.profile_id === proposal.profile_id &&
     candidate.sensitive_sites === proposal.sensitive_sites &&
     candidate.extra_buffer === proposal.extra_buffer;
-  const approved = sector.waypoints.filter((item) => item.approved_alternative);
-  const training = sector.waypoints.filter((item) => !item.approved_alternative);
+  const choices = sector.waypoints.filter((item) => item.id !== sector.launch.id && item.id !== sector.destination.id);
+  const approved = choices.filter((item) => item.approved_alternative);
+  const training = choices.filter((item) => !item.approved_alternative);
+  const tag = (text: string) => technical ? <span>{text}</span> : null;
 
   return (
     <aside className="side-panel mission" aria-labelledby="mission-heading">
       <div className="pane-heading">
-        <div><p className="eyebrow">01 / FLIGHT INPUT</p><h1 id="mission-heading">Flight proposal</h1></div>
-        <span className="small-tag">rex:FlightProposal</span>
+        <div><p className="eyebrow">STEP 1</p><h1 id="mission-heading">Plan the flight</h1></div>
+        {technical && <span className="small-tag">rex:FlightProposal</span>}
       </div>
       <div className="pane-body">
         <section className="group-block" aria-labelledby="presets-heading">
-          <h2 className="section-title" id="presets-heading">01 / Scenario presets <span>rex:ScenarioPreset</span></h2>
+          <h2 className="section-title" id="presets-heading">Choose a scenario {tag("rex:ScenarioPreset")}</h2>
           <div className="preset-list">
             {sector.scenarios.map((scenario, index) => (
               <button type="button" className="preset" key={scenario.id}
-                aria-pressed={matchingPreset(scenario.proposal)} onClick={() => onChange(scenario.proposal)}>
-                <span className="preset-number">0{index + 1}</span><span>{scenario.label}</span>
-                <span className={`preset-verdict ${scenario.expected === "VETO" ? "is-veto" : "is-clear"}`}>{scenario.expected}</span>
+                aria-pressed={same(scenario.proposal)} onClick={() => onPreset(scenario.proposal)}>
+                <span className="preset-number">{index + 1}</span>
+                <span className="preset-text">
+                  <strong>{scenario.label}</strong>
+                  <small>{scenario.description}</small>
+                </span>
+                <span className={`preset-verdict ${scenario.expected === "VETO" ? "is-veto" : "is-clear"}`}>
+                  {scenario.expected === "VETO" ? "Blocked" : "Cleared"}
+                </span>
               </button>
             ))}
           </div>
         </section>
-        <section className="group-block" aria-labelledby="waypoint-heading">
-          <h2 className="section-title" id="waypoint-heading">02 / Training waypoint <span>rex:via</span></h2>
-          <label className="sr-only" htmlFor="waypoint">Intermediate waypoint</label>
-          <select id="waypoint" className="selector"
-            value={proposal.waypoint_id}
-            onChange={(event) => onChange({ ...proposal, waypoint_id: event.target.value })}>
-            <optgroup label="Training waypoints">
-              {training.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-            </optgroup>
-            <optgroup label="Approved alternates">
-              {approved.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
-            </optgroup>
-          </select>
-          <div className="coord-readout font-mono">
-            <span>X <b>{waypoint?.x ?? "—"}</b></span><span>Y <b>{waypoint?.y ?? "—"}</b></span>
-            <span className={waypoint?.approved_alternative ? "text-gold" : "text-muted"}>
-              {waypoint?.approved_alternative ? "APPROVED" : "TRAINING"}
-            </span>
-          </div>
-          <p className="muted-copy">Pick a catalog waypoint, click one on the grid, or drag the gold crosshair to snap.</p>
-        </section>
-        <fieldset className="group-block">
-          <legend className="section-title">03 / Flight profile <span>rex:usesProfile</span></legend>
-          <div className="profile-list">
-            {sector.profiles.map((item) => (
-              <label className="profile" key={item.id}>
-                <input type="radio" name="profile" value={item.id} checked={item.id === proposal.profile_id}
-                  onChange={() => onChange({ ...proposal, profile_id: item.id })} />
-                <span><strong>{item.label}</strong><small>{item.altitude_band}</small></span>
-                <span className="profile-buffer">+{item.buffer} <small>grid m</small></span>
-                <span className="profile-meter" aria-hidden="true"><i style={{ width: `${(item.buffer / maxBuffer) * 100}%` }} /></span>
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        <fieldset className="group-block">
-          <legend className="section-title">04 / Policy guardrails</legend>
-          <label className="toggle">
-            <span><strong>Sensitive-site separation</strong><small>CP-02 / rex:sensitiveSites</small></span>
-            <input type="checkbox" role="switch" checked={proposal.sensitive_sites}
-              onChange={(event) => onChange({ ...proposal, sensitive_sites: event.target.checked })} />
-          </label>
-          <label className="toggle">
-            <span><strong>Extra corridor buffer</strong><small>CP-01 / +{sector.extra_margin} grid m</small></span>
-            <input type="checkbox" role="switch" checked={proposal.extra_buffer}
-              onChange={(event) => onChange({ ...proposal, extra_buffer: event.target.checked })} />
-          </label>
-        </fieldset>
+
+        <details className="adjust" open={technical || undefined}>
+          <summary>Adjust the flight yourself</summary>
+
+          <section className="group-block" aria-labelledby="waypoint-heading">
+            <h2 className="section-title" id="waypoint-heading">Route goes via {tag("rex:via")}</h2>
+            <label className="sr-only" htmlFor="waypoint">Waypoint the route passes through</label>
+            <select id="waypoint" className="selector" value={proposal.waypoint_id}
+              onChange={(event) => onChange({ ...proposal, waypoint_id: event.target.value })}>
+              <optgroup label="Training waypoints">
+                {training.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+              </optgroup>
+              <optgroup label="Pre-approved waypoints">
+                {approved.map((item) => <option value={item.id} key={item.id}>{item.label}</option>)}
+              </optgroup>
+            </select>
+            <p className="muted-copy">
+              {waypoint?.approved_alternative ? "Pre-approved waypoint. " : "Training waypoint. "}
+              You can also click a dot on the map, or drag the gold crosshair.
+              {technical && waypoint && <> Grid X {waypoint.x} / Y {waypoint.y}.</>}
+            </p>
+          </section>
+
+          <fieldset className="group-block">
+            <legend className="section-title">Aircraft {tag("rex:usesProfile")}</legend>
+            <p className="muted-copy fieldset-hint">Bigger aircraft need a wider safety buffer around the route.</p>
+            <div className="profile-list">
+              {sector.profiles.map((item) => (
+                <label className="profile" key={item.id}>
+                  <input type="radio" name="profile" value={item.id} checked={item.id === proposal.profile_id}
+                    onChange={() => onChange({ ...proposal, profile_id: item.id })} />
+                  <span><strong>{item.label.split(" / ")[0]}</strong>
+                    <small>{technical ? `${item.label} · ${item.altitude_band}` : item.altitude_band}</small></span>
+                  <span className="profile-buffer">{item.buffer} m</span>
+                  <span className="profile-meter" aria-hidden="true"><i style={{ width: `${(item.buffer / maxBuffer) * 100}%` }} /></span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <fieldset className="group-block">
+            <legend className="section-title">Safety rules {tag("rex:PolicyClause")}</legend>
+            <label className="toggle">
+              <span><strong>Extra protection for sensitive sites</strong>
+                <small>Rule CP-02 · power and water sites need more distance</small></span>
+              <input type="checkbox" role="switch" checked={proposal.sensitive_sites}
+                onChange={(event) => onChange({ ...proposal, sensitive_sites: event.target.checked })} />
+            </label>
+            <label className="toggle">
+              <span><strong>Add extra safety buffer</strong><small>Rule CP-01 · +{sector.extra_margin} m around the route</small></span>
+              <input type="checkbox" role="switch" checked={proposal.extra_buffer}
+                onChange={(event) => onChange({ ...proposal, extra_buffer: event.target.checked })} />
+            </label>
+          </fieldset>
+        </details>
+
         {profile && (
-          <div className="buffer-summary" aria-label="Applied corridor buffer">
-            <span>Profile <b>{profile.buffer}</b></span>
-            <span>+ Extra <b>{extra}</b></span>
-            <span className="buffer-total">= <b>{profile.buffer + extra}</b> grid m</span>
+          <div className="buffer-summary" aria-label="Safety buffer applied to the route">
+            <span>Aircraft <b>{profile.buffer} m</b></span>
+            {extra > 0 && <span>+ extra <b>{extra} m</b></span>}
+            <span className="buffer-total">Safety buffer <b>{profile.buffer + extra} m</b></span>
           </div>
         )}
       </div>

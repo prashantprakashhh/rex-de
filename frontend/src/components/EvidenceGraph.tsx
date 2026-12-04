@@ -7,6 +7,7 @@ type Props = {
   stale: boolean;
   focusZone: string | null;
   onFocusZone: (id: string | null) => void;
+  technical: boolean;
 };
 
 const W = 880;
@@ -27,9 +28,9 @@ const curve = (x1: number, y1: number, x2: number, y2: number) => {
 };
 const trim = (label: string, limit: number) => label.length > limit ? `${label.slice(0, limit - 1)}…` : label;
 
-export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, onFocusZone }: Props) {
+export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, onFocusZone, technical }: Props) {
   if (!evaluation) {
-    return <div className="tab-state"><div className="pending-box">RUNNING LOCAL SHACL VALIDATION…</div></div>;
+    return <div className="tab-state"><div className="pending-box">Checking the route…</div></div>;
   }
   const audit = evaluation.audit;
   const zones = new Map(sector.zones.map((zone) => [zone.id, zone]));
@@ -50,6 +51,10 @@ export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, 
     { predicate: "rex:launch", label: sector.launch.label, iri: `wp:${sector.launch.id}` },
     { predicate: "rex:destination", label: sector.destination.label, iri: `wp:${sector.destination.id}` },
   ];
+  const headers = technical
+    ? ["rex:FlightProposal", "rex:ZoneClearance", "rex:ProtectedZone", "rex:PolicyClause"]
+    : ["YOUR FLIGHT", "MEASURED DISTANCE", "PROTECTED ZONE", "SAFETY RULE"];
+  const predicates = technical ? ["hasClearance →", "checksZone →", "protectedBy →"] : ["measured →", "for zone →", "protected by →"];
   const above = attributes.slice(0, 2);
   const below = attributes.slice(2);
   const mismatch = audit.proposal.waypoint_id !== proposal.waypoint_id || audit.proposal.profile_id !== proposal.profile_id
@@ -58,31 +63,43 @@ export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, 
   return (
     <div className={`graph-view${stale || mismatch ? " is-stale" : ""}`}>
       <div className="graph-intro">
-        <div>
-          <p className="eyebrow">EVALUATION GRAPH / run:proposal</p>
-          <p className="muted-copy">
-            The proposal is projected into RDF with one <code>rex:ZoneClearance</code> per protected zone; each clearance is a
-            SHACL focus node. Rows are sorted by margin. Hover a row to trace it on the map and ledger.
-          </p>
-        </div>
+        {technical ? (
+          <div>
+            <p className="eyebrow">EVALUATION GRAPH / run:proposal</p>
+            <p className="muted-copy">
+              The proposal is projected into RDF with one <code>rex:ZoneClearance</code> per protected zone; each clearance is a
+              SHACL focus node. Rows are sorted by margin. Hover a row to trace it on the map and ledger.
+            </p>
+          </div>
+        ) : (
+          <div className="explainer">
+            <strong>How the decision was made</strong>
+            <p>
+              Your route is turned into a small <em>knowledge graph</em>: a set of connected facts. Read it from left to right.
+              Your flight → the distance measured to each zone → the zone → the safety rule that protects it.
+              The rules check every distance. A <span className="text-veto">red</span> line means a rule was broken.
+              Hover a row to highlight that zone on the map.
+            </p>
+          </div>
+        )}
         <dl className="graph-stats">
-          <div><dt>Triples</dt><dd>{evaluation.stats.graph_triples.toLocaleString()}</dd></div>
-          <div><dt>Candidates</dt><dd>1 + {evaluation.stats.candidates}</dd></div>
-          <div><dt>Focus nodes</dt><dd>{rows.length * (1 + evaluation.stats.candidates)}</dd></div>
-          <div><dt>Violations</dt><dd className={audit.violations.length ? "text-veto" : "text-cleared"}>{audit.violations.length}</dd></div>
+          <div><dt>{technical ? "Triples" : "Facts"}</dt><dd>{evaluation.stats.graph_triples.toLocaleString()}</dd></div>
+          <div><dt>{technical ? "Candidates" : "Options tried"}</dt><dd>1 + {evaluation.stats.candidates}</dd></div>
+          <div><dt>{technical ? "Focus nodes" : "Checks run"}</dt><dd>{rows.length * (1 + evaluation.stats.candidates)}</dd></div>
+          <div><dt>{technical ? "Violations" : "Problems"}</dt><dd className={audit.violations.length ? "text-veto" : "text-cleared"}>{audit.violations.length}</dd></div>
         </dl>
       </div>
       <div className="graph-canvas">
         <svg viewBox={`0 0 ${W} ${height}`} role="img" className="evidence-svg"
           aria-label={`Evidence graph: flight proposal with ${rows.length} zone clearances, ${audit.violations.length} violated`}>
           <g className="graph-headers">
-            <text x={COL.proposal.x} y={18}>rex:FlightProposal</text>
-            <text x={COL.clearance.x} y={18}>rex:ZoneClearance</text>
-            <text x={COL.zone.x} y={18}>rex:ProtectedZone</text>
-            <text x={COL.policy.x} y={18}>rex:PolicyClause</text>
-            <text className="graph-predicate" x={COL.proposal.x + COL.proposal.w + 8} y={36}>hasClearance →</text>
-            <text className="graph-predicate" x={COL.clearance.x + COL.clearance.w + 8} y={36}>checksZone →</text>
-            <text className="graph-predicate" x={COL.zone.x + COL.zone.w + 8} y={36}>protectedBy →</text>
+            <text x={COL.proposal.x} y={18}>{headers[0]}</text>
+            <text x={COL.clearance.x} y={18}>{headers[1]}</text>
+            <text x={COL.zone.x} y={18}>{headers[2]}</text>
+            <text x={COL.policy.x} y={18}>{headers[3]}</text>
+            <text className="graph-predicate" x={COL.proposal.x + COL.proposal.w + 8} y={36}>{predicates[0]}</text>
+            <text className="graph-predicate" x={COL.clearance.x + COL.clearance.w + 8} y={36}>{predicates[1]}</text>
+            <text className="graph-predicate" x={COL.zone.x + COL.zone.w + 8} y={36}>{predicates[2]}</text>
           </g>
 
           {rows.map((row, index) => {
@@ -110,19 +127,19 @@ export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, 
 
           {above.map((item, index) => {
             const y = centerY - NODE_H / 2 - (above.length - index) * (NODE_H + 22);
-            return <AttributeNode key={item.predicate} {...item} y={y} toward={centerY - NODE_H / 2} />;
+            return <AttributeNode key={item.predicate} {...item} y={y} toward={centerY - NODE_H / 2} technical={technical} />;
           })}
           {below.map((item, index) => {
             const y = centerY + NODE_H / 2 + 22 + index * (NODE_H + 22);
-            return <AttributeNode key={item.predicate} {...item} y={y} toward={centerY + NODE_H / 2} />;
+            return <AttributeNode key={item.predicate} {...item} y={y} toward={centerY + NODE_H / 2} technical={technical} />;
           })}
           <g transform={`translate(${COL.proposal.x} ${centerY - NODE_H / 2})`}>
             <title>https://rex-de.invalid/evaluation/proposal</title>
             <rect width={COL.proposal.w} height={NODE_H} className="graph-node"
               stroke={audit.conforms ? COLOR.clear : COLOR.veto} strokeWidth={1.5} />
-            <text className="graph-node-label" x={9} y={17}>run:proposal</text>
-            <text className="graph-node-meta" x={COL.proposal.w - 8} y={17} textAnchor="end">
-              {audit.conforms ? "CONFORMS" : "VIOLATES"}
+            <text className="graph-node-label" x={9} y={17}>{technical ? "run:proposal" : "Your flight"}</text>
+            <text className={`graph-node-meta ${audit.conforms ? "fill-clear" : "fill-veto"}`} x={COL.proposal.w - 8} y={17} textAnchor="end">
+              {technical ? (audit.conforms ? "CONFORMS" : "VIOLATES") : (audit.conforms ? "CLEARED" : "BLOCKED")}
             </text>
           </g>
 
@@ -176,16 +193,25 @@ export function EvidenceGraph({ sector, proposal, evaluation, stale, focusZone, 
         </svg>
       </div>
       <p className="graph-footnote">
-        Edge colour: <span className="text-veto">red</span> = SHACL result path for the active proposal,
-        <span className="text-gold"> gold</span> = focused zone. Distances are grid metres; the comparison is
-        <code> sh:lessThan</code>, so equality is a violation.
+        {technical ? (
+          <>Edge colour: <span className="text-veto">red</span> = SHACL result path for the active proposal,
+            <span className="text-gold"> gold</span> = focused zone. Distances are grid metres; the comparison is
+            <code> sh:lessThan</code>, so equality is a violation.</>
+        ) : (
+          <>Each middle box shows <b>measured distance</b> against <b>minimum allowed</b>, and the room to spare on the right.
+            Touching the limit exactly also counts as too close.</>
+        )}
       </p>
     </div>
   );
 }
 
-function AttributeNode({ predicate, label, iri, y, toward }: {
-  predicate: string; label: string; iri: string; y: number; toward: number;
+const PLAIN_PREDICATES: Record<string, string> = {
+  "rex:via": "via", "rex:usesProfile": "aircraft", "rex:launch": "from", "rex:destination": "to",
+};
+
+function AttributeNode({ predicate, label, iri, y, toward, technical }: {
+  predicate: string; label: string; iri: string; y: number; toward: number; technical: boolean;
 }) {
   const stem = COL.proposal.x + 12;
   const nodeX = COL.proposal.x + 92;
@@ -193,7 +219,7 @@ function AttributeNode({ predicate, label, iri, y, toward }: {
   return (
     <g>
       <path d={`M${stem} ${toward}V${mid}H${nodeX}`} fill="none" stroke={COLOR.gold} strokeWidth={1} opacity={0.75} />
-      <text className="graph-predicate" x={stem + 6} y={mid - 4}>{predicate.replace("rex:", "")}</text>
+      <text className="graph-predicate" x={stem + 6} y={mid - 4}>{technical ? predicate.replace("rex:", "") : PLAIN_PREDICATES[predicate] ?? predicate}</text>
       <g transform={`translate(${nodeX} ${y})`}>
         <title>{iri}</title>
         <rect width={COL.proposal.x + COL.proposal.w - nodeX} height={NODE_H} className="graph-node" stroke={COLOR.line} />

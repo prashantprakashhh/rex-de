@@ -20,15 +20,15 @@ To stage the built images on a different offline machine of the same architectur
 
 ## 60-second demo
 
+The **demo guide** bar under the header walks through these steps and highlights the next one; hide it with **×** and bring it back with **Demo guide**. The **Technical details** switch in the header shows the RDF names, SHACL details, raw triples and full SPARQL. Leave it off for a non-technical audience.
+
 | Time | Show |
 |---|---|
-| 0–15 sec | Open **Hospital approach**. The corridor turns red and the validator returns **VETO** under CP-01. |
-| 15–25 sec | Inspect the facility's measured vs. required clearance and open **Exact RDF triples** under its evidence graph. |
-| 25–40 sec | Click **Apply profile**. The waypoint stays fixed and the proposal is revalidated to **CLEARED**. Reset the preset and try **Apply waypoint** to follow the gold shift line to the approved alternate waypoint. |
-| 40–50 sec | Select **Sensitive infrastructure** and toggle sensitive-site separation off and on to see the effect of CP-02. |
-| — | Open the **Evidence graph** tab to see the proposal → `rex:ZoneClearance` → zone → policy triples; hover a row to focus that zone on the map and in the clearance ledger. |
-| — | Open **Ontology & shapes** for the class hierarchy, policy and catalog-integrity shapes, and a `.TTL` download; open **SPARQL** to run the curated catalog queries. |
-| 50–60 sec | Click **Export audit .JSONLD** and open the downloaded file to see the proposal, policy provenance, evidence, hash, and signature. |
+| 0–10 sec | Click **Hospital approach**. The map and the right panel say **Route blocked**: the route passes 46.5 m from North Ward Hospital, but it must stay more than 85 m away (zone radius 30 m + safety buffer 55 m). |
+| 10–25 sec | Under **How to fix it**, click **Use this aircraft** (smaller aircraft, same route) and watch it flip to **Route cleared**. Click the scenario again and try **Use this waypoint** to follow the gold dashed line instead. |
+| 25–35 sec | Click **Sensitive infrastructure**: the power relay needs an extra sensitive-site margin. Open **Adjust the flight yourself** and switch that rule off and on. |
+| 35–50 sec | Open **Why? Evidence graph** to read the decision as a knowledge graph (flight → measured distance → zone → rule), then **Knowledge model** and **Ask the graph** to show that the data and rules live in the graph. |
+| 50–60 sec | Click **Download audit** and open the file to show the proposal, rules, evidence, hash and signature. |
 
 ## How it works
 
